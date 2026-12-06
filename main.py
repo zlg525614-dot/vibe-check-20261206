@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import sys
+import unicodedata
 
 DEFAULT_OUTPUT_PATH = "/output/entry.txt"
 MAX_LENGTH = 199
@@ -18,11 +19,16 @@ ENTRY = (
 
 
 def validate_entry(text: str) -> None:
-    """Validate that the entry is a non-blank single line of 1-199 code points."""
+    """Validate a non-blank single line of 1-199 code points without control chars."""
     if not text or not text.strip():
         raise ValueError("Entry must not be blank.")
     if "\n" in text or "\r" in text or text.splitlines() != [text]:
         raise ValueError("Entry must be exactly one line with no line breaks.")
+    for index, ch in enumerate(text):
+        if unicodedata.category(ch) == "Cc":
+            raise ValueError(
+                f"Entry must not contain control characters (found U+{ord(ch):04X} at index {index})."
+            )
     length = len(text)
     if not (1 <= length <= MAX_LENGTH):
         raise ValueError(
